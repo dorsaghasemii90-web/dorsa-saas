@@ -4,6 +4,9 @@ import colorLabImage from "./assets/color-lab.png"
 import colorMixImage from "./assets/color-mix.png"
 import studioImage from "./assets/studio.png"
 import designImage from "./assets/design.png"
+import communityFlowers from "./assets/community-flowers.png"
+import communityPomegranate from "./assets/community-pomegranate.png"
+import communityBird from "./assets/community-bird.png"
 
 type IconName = "grid" | "spark" | "folder" | "palette" | "learn" | "people" | "briefcase" | "chevron" | "arrow" | "plus" | "bell" | "search" | "moon" | "sun" | "help" | "logout" | "mix" | "cube" | "heart" | "clock" | "close" | "upload" | "check" | "mic" | "download" | "menu" | "play" | "settings"
 function Icon({
@@ -237,6 +240,11 @@ const palettes = [
   ["#C7818D", "#E8C67D", "#849279", "#F0E6D5", "#9E6C6D"],
   ["#8C9FBB", "#DBC1DD", "#EBAFAE", "#E9DFA4", "#6B8188"],
   ["#B3594D", "#D99270", "#E9CEAB", "#637A63", "#863E40"],
+  ["#254D61", "#73A6AD", "#E3C78B", "#F3E8D5", "#C77661"],
+  ["#704461", "#B67A8C", "#DBB4A7", "#F2E0CE", "#7B8066"],
+  ["#2E473C", "#6B8564", "#B2C19C", "#E7DDC3", "#C48155"],
+  ["#2B3038", "#838387", "#D7C9B7", "#F6F1E9", "#B45F4E"],
+  ["#183F70", "#327DB1", "#EFBB59", "#E36E58", "#F4E6CC"],
 ]
 function Botanical({
   className = "",
@@ -380,10 +388,10 @@ function Botanical({
     </svg>
   )
 }
-function ProjectArt({ kind, colors }: { kind: string; colors?: string[] }) {
+function ProjectArt({ kind, colors, image }: { kind: string; colors?: string[]; image?: string }) {
   return (
     <div className={`project-art art-${kind}`}>
-      {kind === "bag" ? (
+      {image ? <img src={image} alt="تصویر پروژه شما" /> : kind === "bag" ? (
         <>
           <img src={bagPhoto} alt="کیف پارچه‌ای کتان" />
           <svg className="bag-flower" viewBox="0 0 240 280" aria-label="طرح انتزاعی رنگی">
@@ -428,15 +436,26 @@ function useSavedState<T>(key: string, initial: T) {
   return [value, setValue] as const
 }
 
+function approximateMix(hex: string) {
+  const red = parseInt(hex.slice(1, 3), 16)
+  const green = parseInt(hex.slice(3, 5), 16)
+  const blue = parseInt(hex.slice(5, 7), 16)
+  const black = 255 - Math.max(red, green, blue)
+  const white = Math.min(red, green, blue)
+  const parts = [["فیروزه‌ای", 255 - red - black], ["سرخابی", 255 - green - black], ["زرد", 255 - blue - black], ["مشکی", black], ["سفید", white]] as const
+  const total = parts.reduce((sum, [, amount]) => sum + amount, 0) || 1
+  return parts.filter(([, amount]) => amount > 0).map(([name, amount]) => ({ name, percentage: Math.round(amount / total * 100) }))
+}
+
 export default function App() {
   const [page, setPage] = useState("داشبورد")
   const [dark, setDark] = useSavedState("dorsaart-theme", false)
   const [menu, setMenu] = useState(false)
   const [modal, setModal] = useState<string | null>(null)
   const [toast, setToast] = useState("")
-  const [projects, setProjects] = useSavedState(
+  const [projects, setProjects] = useSavedState<Array<(typeof initialProjects)[number] & { image?: string }>>(
     "dorsaart-projects",
-    initialProjects,
+    [],
   )
   const [search, setSearch] = useState("")
   const [tab, setTab] = useState("همه پروژه‌ها")
@@ -449,10 +468,13 @@ export default function App() {
   const [colorNames, setColorNames] = useSavedState<string[]>("dorsaart-color-names", [])
   const [newColorName, setNewColorName] = useState("")
   const [newColorValue, setNewColorValue] = useState("#B9AAC9")
-  const [colorMode, setColorMode] = useState("پالت پیشنهادی AI")
+  const [colorMode, setColorMode] = useState("پالت پیشنهادی")
   const [projectName, setProjectName] = useState("")
   const [surface, setSurface] = useState("کیف پارچه‌ای")
   const [upload, setUpload] = useState("")
+  const [projectImage, setProjectImage] = useState("")
+  const [bagImage, setBagImage] = useState("")
+  const [designUpload, setDesignUpload] = useState("")
   const [yearly, setYearly] = useState(false)
   const [prompt, setPrompt] = useState("")
   const [generated, setGenerated] = useState(false)
@@ -475,6 +497,16 @@ export default function App() {
     setToast(text)
     window.setTimeout(() => setToast(""), 3500)
   }
+  const readImage = (file: File | undefined, setImage: (value: string) => void) => {
+    if (!file) return
+    if (!file.type.startsWith("image/") || file.size > 2 * 1024 * 1024) {
+      notify("یک تصویر تا حجم ۲ مگابایت انتخاب کنید")
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => setImage(String(reader.result))
+    reader.readAsDataURL(file)
+  }
   const openTool = (title: string) => {
     setGenerated(false)
     setModal(title)
@@ -487,7 +519,7 @@ export default function App() {
   const download = () => {
     const blob = new Blob(
       [
-        `DorsaArt — Color Palette\n${customColors.join("\n")}\n\nColor recipe: 60% base + 30% white + 10% accent\nPreview palette — adjust on your material before painting.`,
+        `DorsaArt — Color Palette\n${customColors.join("\n")}\n\nApproximate digital mix for ${customColors[selectedColor]}:\n${approximateMix(customColors[selectedColor]).map(({ name, percentage }) => `${name}: ${percentage}%`).join("\n")}\nTest actual pigments on your material.`,
       ],
       { type: "text/plain" },
     )
@@ -498,7 +530,8 @@ export default function App() {
     URL.revokeObjectURL(a.href)
     notify("فایل پالت رنگ دانلود شد")
   }
-  const visibleProjects = projects.filter(
+  const personalProjects = projects.filter((p) => !initialProjects.some((sample) => sample.id === p.id && sample.name === p.name))
+  const visibleProjects = personalProjects.filter(
     (p) => p.name.includes(search) && (tab !== "علاقه‌مندی‌ها" || p.favorite),
   )
   const navItems: { label: string; icon: IconName; tag?: string }[] = [
@@ -507,6 +540,7 @@ export default function App() {
     { label: "رنگ‌های من", icon: "palette" },
     { label: "آموزش رایگان", icon: "learn" },
     { label: "جامعه هنرمندان", icon: "people" },
+    { label: "بازار هنرمندان", icon: "briefcase" },
     { label: "پنل کسب‌وکار", icon: "briefcase", tag: "PRO MAX" },
   ]
   const toggleFavorite = (id: number) =>
@@ -552,7 +586,7 @@ export default function App() {
               {item.tag && <small className="nav-tag">{item.tag}</small>}
               {item.label === "پروژه‌های من" && (
                 <small className="count">
-                  {projects.length.toLocaleString("fa")}
+                  {personalProjects.length.toLocaleString("fa")}
                 </small>
               )}
             </button>
@@ -819,7 +853,7 @@ export default function App() {
                     <h2>
                       آخرین پروژه‌های شما{" "}
                       <span className="number-label">
-                        {projects.length.toLocaleString("fa")}
+                        {personalProjects.length.toLocaleString("fa")}
                       </span>
                     </h2>
                     <button
@@ -855,7 +889,7 @@ export default function App() {
                             setModal("ویرایش پروژه")
                           }}
                         >
-                          <ProjectArt kind={p.kind} colors={p.colors} />
+                          <ProjectArt kind={p.kind} colors={p.colors} image={p.image} />
                           <span className="project-status">
                             {p.id === 1 ? "در حال طراحی" : "تکمیل شده"}
                           </span>
@@ -998,7 +1032,7 @@ export default function App() {
                             setModal("ویرایش پروژه")
                           }}
                         >
-                          <ProjectArt kind={p.kind} colors={p.colors} />
+                          <ProjectArt kind={p.kind} colors={p.colors} image={p.image} />
                           <button
                             className={`favorite ${
                               p.favorite ? "is-favorite" : ""
@@ -1188,7 +1222,7 @@ export default function App() {
                 <>
                   <div className="plans-heading">
                     <h2>برای هر مرحله از مسیر هنری شما</h2>
-                    <p>از یک ایده کوچک تا یک کسب‌وکار بزرگ.</p>
+                    <p>قیمت‌های پیشنهادی؛ اشتراک و پرداخت هنوز فعال نیستند.</p>
                     <div className="segmented">
                       <button
                         className={!yearly ? "selected" : ""}
@@ -1217,7 +1251,7 @@ export default function App() {
                       },
                       {
                         name: "Pro",
-                        price: yearly ? "۲۳۹" : "۲۹۹",
+                        price: yearly ? "۱۹۹" : "۲۴۹",
                         features: [
                           "پروژه‌های نامحدود",
                           "آزمایشگاه رنگ پیشرفته",
@@ -1227,13 +1261,12 @@ export default function App() {
                       },
                       {
                         name: "Pro Max",
-                        price: yearly ? "۴۷۹" : "۵۹۹",
+                        price: yearly ? "۳۵۹" : "۴۴۹",
                         features: [
                           "همه قابلیت‌های Pro",
-                          "هوش مصنوعی نامحدود",
-                          "استودیو سه‌بعدی پیشرفته",
-                          "دستیار صوتی و نقد هوشمند",
-                          "خروجی چاپ و ابزار کسب‌وکار",
+                          "ابزارهای برنامه‌ریزی کسب‌وکار",
+                          "پیش‌نمایش و مدیریت پروژه",
+                          "پالت‌ها و سبک‌های بیشتر",
                         ],
                       },
                     ].map((p, i) => (
@@ -1255,13 +1288,14 @@ export default function App() {
                           className={`button ${
                             i === 1 ? "primary" : "secondary"
                           }`}
+                          disabled={i !== 0}
                           onClick={() =>
                             i === 0
                               ? notify("شما در حال استفاده از پلن رایگان هستید")
                               : setModal(`شروع اشتراک ${p.name}`)
                           }
                         >
-                          {i === 0 ? "پلن فعلی" : "شروع ۷ روز رایگان"}
+                          {i === 0 ? "پلن فعلی" : "به‌زودی"}
                         </button>
                         <ul>
                           {p.features.map((f) => (
@@ -1292,21 +1326,16 @@ export default function App() {
                     </button>
                   </div>
                   <div className="projects-grid full-projects">
-                    {projects.map((p, i) => (
+                    {initialProjects.map((p, i) => (
                       <article className="project-card" key={p.id}>
                         <div className="project-image">
-                          <ProjectArt kind={p.kind} />
+                          <img className="community-photo" src={[communityFlowers, communityPomegranate, communityBird][i]} alt="نمونه تصویر ساک با نقاشی دست‌ساز" />
                         </div>
                         <div className="project-info">
                           <div>
                             <h3>{p.name}</h3>
                             <span>
-                              اثر{" "}
-                              {
-                                ["نگار محمدی", "سارا رضایی", "مریم احمدی"][
-                                  i % 3
-                                ]
-                              }
+                              تصویر نمونه برای الهام
                             </span>
                           </div>
                           <button
@@ -1345,6 +1374,7 @@ export default function App() {
                 </>
               )}
               {page === "پنل کسب‌وکار" && <BusinessPanel onNotify={notify} />}
+              {page === "بازار هنرمندان" && <Marketplace />}
             </>
           )}
         </main>
@@ -1404,7 +1434,7 @@ export default function App() {
                   setProjects([
                     {
                       id: Date.now(),
-                      name: projectName || "اثر تازه من",
+                      name: projectName.trim(),
                       type: surface,
                       date: "همین حالا",
                       kind:
@@ -1415,10 +1445,14 @@ export default function App() {
                             : "bag",
                       colors: customColors,
                       favorite: false,
+                      image: projectImage || undefined,
                     },
                     ...projects,
                   ])
                   setModal(null)
+                  setProjectName("")
+                  setProjectImage("")
+                  setUpload("")
                   setPage("پروژه‌های من")
                   notify("پروژه جدید با موفقیت ساخته شد")
                 }}
@@ -1457,8 +1491,12 @@ export default function App() {
                   ref={fileRef}
                   className="hidden"
                   type="file"
-                  accept="image/*,.pdf"
-                  onChange={(e) => setUpload(e.target.files?.[0]?.name || "")}
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file && file.size <= 2 * 1024 * 1024 && file.type.startsWith("image/")) setUpload(file.name)
+                    readImage(file, setProjectImage)
+                  }}
                 />
                 <button
                   type="button"
@@ -1467,7 +1505,7 @@ export default function App() {
                 >
                   <Icon name="upload" size={28} />
                   <b>{upload || "طرح یا تصویر خود را بارگذاری کنید"}</b>
-                  <span>PNG، JPG یا PDF · یا بدون تصویر شروع کنید</span>
+                  <span>تصویر تا ۲ مگابایت · یا بدون تصویر شروع کنید</span>
                 </button>
                 <button className="button primary full-width" type="submit">
                   <Icon name="plus" size={18} />
@@ -1479,12 +1517,14 @@ export default function App() {
               <>
                 <div className="studio-layout">
                   <div className="studio-preview">
-                    <ProjectArt kind="bag" colors={customColors} />
-                    <span>پیش‌نمایش رنگ روی سطح کتان</span>
+                    {bagImage ? <div className="uploaded-preview"><img src={bagImage} alt="عکس محصول شما" />{designUpload && <img className="design-overlay" src={designUpload} alt="طرح بارگذاری‌شده" />}</div> : <div className="empty-upload">برای شروع عکس ساک خود را بارگذاری کنید</div>}
+                    <span>پیش‌نمایش قرارگیری طرح · رنگ‌آمیزی خودکار هنوز فعال نیست</span>
                   </div>
                   <div className="studio-controls">
+                    <label className="field-label">عکس ساک یا سطح موردنظر<input type="file" accept="image/*" onChange={(event) => readImage(event.target.files?.[0], setBagImage)} /></label>
+                    <label className="field-label">تصویر طرح شما<input type="file" accept="image/*" onChange={(event) => readImage(event.target.files?.[0], setDesignUpload)} /></label>
                     <div className="segmented">
-                      {["پالت پیشنهادی AI", "با رنگ‌های موجود من"].map((m) => (
+                      {["پالت پیشنهادی", "با رنگ‌های موجود من"].map((m) => (
                         <button
                           className={colorMode === m ? "selected" : ""}
                           onClick={() => setColorMode(m)}
@@ -1507,6 +1547,11 @@ export default function App() {
                         <option value="0">بهار ملایم · پاستلی</option>
                         <option value="1">رویاهای آبی · سرد</option>
                         <option value="2">روایت پاییز · گرم</option>
+                        <option value="3">ساحل آرام</option>
+                        <option value="4">غروب رمانتیک</option>
+                        <option value="5">جنگل طبیعی</option>
+                        <option value="6">مینیمال خنثی</option>
+                        <option value="7">شاد و پرانرژی</option>
                       </select>
                     </label>
                     <p className="field-label">بخش طرح و رنگ را انتخاب کنید</p>
@@ -1560,12 +1605,11 @@ export default function App() {
                     <div className="insight-box">
                       <Icon name="spark" />
                       <p>
-                        رنگ‌های ملایم روی کتان طبیعی، جلوه‌ای گرم و هماهنگ دارند.
-                        برای حفظ خوانایی، ساقه‌ها را کمی تیره‌تر اجرا کنید.
+                        یک پالت را انتخاب کنید و رنگ‌های آن را با سلیقه خود تغییر دهید.
                       </p>
                     </div>
                     <small className="muted">
-                      پالت نمایشی · تحلیل واقعی AI نیازمند اتصال سرویس است.
+                      پیشنهاد رنگ بر اساس تحلیل طرح نیازمند اتصال سرویس هوش مصنوعی است.
                     </small>
                   </div>
                 </div>
@@ -1615,23 +1659,18 @@ export default function App() {
                   />
                 </label>
                 <div className="recipe-list">
-                  {[
-                    ["سفید تیتانیوم", "۶۰٪", "۶ میلی‌لیتر"],
-                    ["قرمز رز", "۳۰٪", "۳ میلی‌لیتر"],
-                    ["زرد اُخرایی", "۱۰٪", "۱ میلی‌لیتر"],
-                  ].map(([n, p, a]) => (
-                    <div key={n}>
-                      <b>{n}</b>
-                      <span>{p}</span>
-                      <small>{a}</small>
+                  {approximateMix(customColors[selectedColor]).map(({ name, percentage }) => (
+                    <div key={name}>
+                      <b>{name}</b>
+                      <span>{percentage.toLocaleString("fa")}٪</span>
+                      <small>نسبت تقریبی دیجیتال</small>
                     </div>
                   ))}
                 </div>
                 <div className="insight-box">
                   <Icon name="help" />
                   <p>
-                    این دستور یک نمونه آموزشی است. نسبت واقعی به برند، رنگ‌دانه و
-                    جنس سطح بستگی دارد؛ ابتدا روی تکه‌ای از پارچه تست کنید.
+                    این نسبت یک تقریب دیجیتال است، نه دستور دقیق رنگ‌دانه؛ رنگ پارچه و برند رنگ بر نتیجه اثر دارند. ابتدا روی تکه‌ای پارچه آزمایش کنید.
                   </p>
                 </div>
                 <button
@@ -1651,23 +1690,12 @@ export default function App() {
                       transform: `scale(${zoom / 100}) rotate(${rotation}deg)`,
                     }}
                   >
-                    <ProjectArt
-                      kind="bag"
-                      colors={
-                        before
-                          ? [
-                              "#e6dfcf",
-                              "#e6dfcf",
-                              "#e6dfcf",
-                              "#e6dfcf",
-                              "#e6dfcf",
-                            ]
-                          : customColors
-                      }
-                    />
+                    {bagImage ? <div className="uploaded-preview"><img src={bagImage} alt="محصول شما" />{designUpload && !before && <img className="design-overlay" src={designUpload} alt="طرح شما" />}</div> : <div className="empty-upload">عکس محصول خود را بارگذاری کنید</div>}
                   </div>
                   <span className="preview-badge">پیش‌نمایش دوبعدی محصول</span>
                 </div>
+                <label className="field-label">عکس محصول<input type="file" accept="image/*" onChange={(event) => readImage(event.target.files?.[0], setBagImage)} /></label>
+                <label className="field-label">تصویر طرح<input type="file" accept="image/*" onChange={(event) => readImage(event.target.files?.[0], setDesignUpload)} /></label>
                 <div className="mockup-controls">
                   <label>
                     بزرگ‌نمایی {zoom}٪
@@ -1720,6 +1748,13 @@ export default function App() {
                     <option>Line Art</option>
                     <option>آبرنگ</option>
                     <option>هندسی مینیمال</option>
+                    <option>نقاشی ایرانی</option>
+                    <option>مدرن انتزاعی</option>
+                    <option>نقاشی بوهو</option>
+                    <option>تصویرسازی حیوانات</option>
+                    <option>وینتیج</option>
+                    <option>نقوش سنتی</option>
+                    <option>طراحی مدادی</option>
                   </select>
                 </label>
                 <button
@@ -2041,14 +2076,23 @@ export default function App() {
   )
 }
 function BusinessPanel({ onNotify }: { onNotify: (text: string) => void }) {
-  const [materials, setMaterials] = useState(180000)
-  const [hours, setHours] = useState(3)
-  const [rate, setRate] = useState(100000)
+  const [bagCost, setBagCost] = useState(0)
+  const [paintPrice, setPaintPrice] = useState(0)
+  const [paintSize, setPaintSize] = useState(30)
+  const [paintUsed, setPaintUsed] = useState(0)
+  const [materials, setMaterials] = useState(0)
+  const [hours, setHours] = useState(0)
+  const [rate, setRate] = useState(0)
   const [margin, setMargin] = useState(30)
-  const cost = materials + hours * rate
+  const paintCost = paintSize > 0 ? paintPrice * paintUsed / paintSize : 0
+  const cost = bagCost + paintCost + materials + hours * rate
   const price = Math.round(cost * (1 + margin / 100))
   const fields = [
-    { label: "هزینه مواد (تومان)", value: materials, setter: setMaterials },
+    { label: "قیمت ساک خام (تومان)", value: bagCost, setter: setBagCost },
+    { label: "قیمت ظرف رنگ (تومان)", value: paintPrice, setter: setPaintPrice },
+    { label: "حجم ظرف رنگ (میلی‌لیتر)", value: paintSize, setter: setPaintSize },
+    { label: "رنگ مصرف‌شده (میلی‌لیتر)", value: paintUsed, setter: setPaintUsed },
+    { label: "هزینه سایر مواد و بسته‌بندی (تومان)", value: materials, setter: setMaterials },
     { label: "زمان اجرا (ساعت)", value: hours, setter: setHours },
     { label: "دستمزد ساعتی (تومان)", value: rate, setter: setRate },
     { label: "درصد سود", value: margin, setter: setMargin },
@@ -2081,8 +2125,12 @@ function BusinessPanel({ onNotify }: { onNotify: (text: string) => void }) {
             {price.toLocaleString("fa")} <small>تومان</small>
           </h2>
           <div>
+            <span>هزینه رنگ مصرفی</span>
+            <b>{Math.round(paintCost).toLocaleString("fa")} تومان</b>
+          </div>
+          <div>
             <span>قیمت تمام‌شده</span>
-            <b>{cost.toLocaleString("fa")} تومان</b>
+            <b>{Math.round(cost).toLocaleString("fa")} تومان</b>
           </div>
           <div>
             <span>سود شما</span>
@@ -2098,4 +2146,22 @@ function BusinessPanel({ onNotify }: { onNotify: (text: string) => void }) {
       </div>
     </section>
   )
+}
+
+function Marketplace() {
+  const [listings, setListings] = useSavedState<Array<{ id: number; title: string; price: number; image: string }>>("dorsaart-market-drafts", [])
+  const [title, setTitle] = useState("")
+  const [price, setPrice] = useState("")
+  const [image, setImage] = useState("")
+  return <section className="content-panel market-panel">
+    <div className="section-heading"><h2>بازار هنرمندان</h2><Icon name="spark" /></div>
+    <p className="muted">پیش‌نویس اثر خود را آماده کنید. این نسخه فقط در مرورگر شما ذخیره می‌شود؛ فروش و نمایش عمومی هنوز فعال نیست.</p>
+    <form onSubmit={(event) => { event.preventDefault(); setListings([{ id: Date.now(), title: title.trim(), price: Number(price), image }, ...listings]); setTitle(""); setPrice(""); setImage("") }}>
+      <label className="field-label">نام اثر<input required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+      <label className="field-label">قیمت پیشنهادی (تومان)<input required type="number" min="1" value={price} onChange={(event) => setPrice(event.target.value)} /></label>
+      <label className="field-label">عکس اثر (حداکثر ۲ مگابایت)<input type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0]; if (!file || file.size > 2 * 1024 * 1024) return; const reader = new FileReader(); reader.onload = () => setImage(String(reader.result)); reader.readAsDataURL(file) }} /></label>
+      <button className="button primary" type="submit">ذخیره پیش‌نویس اثر</button>
+    </form>
+    <div className="market-list">{listings.map((listing) => <article className="market-card" key={listing.id}>{listing.image && <img src={listing.image} alt={listing.title} />}<h3>{listing.title}</h3><p>{listing.price.toLocaleString("fa")} تومان</p><button className="text-button" onClick={() => setListings(listings.filter((item) => item.id !== listing.id))}>حذف پیش‌نویس</button></article>)}</div>
+  </section>
 }
