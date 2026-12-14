@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
+import toteImage from "./assets/tote.png"
+import colorLabImage from "./assets/color-lab.png"
+import colorMixImage from "./assets/color-mix.png"
+import studioImage from "./assets/studio.png"
+import designImage from "./assets/design.png"
 
 type IconName = "grid" | "spark" | "folder" | "palette" | "learn" | "people" | "briefcase" | "chevron" | "arrow" | "plus" | "bell" | "search" | "moon" | "sun" | "help" | "logout" | "mix" | "cube" | "heart" | "clock" | "close" | "upload" | "check" | "mic" | "download" | "menu" | "play" | "settings"
 function Icon({
@@ -151,8 +156,13 @@ function Icon({
     </svg>
   )
 }
-const bagPhoto =
-  "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=700&q=85"
+const bagPhoto = studioImage
+const toolImages: Record<string, string> = {
+  "آزمایشگاه رنگ": colorLabImage,
+  "ترکیب هوشمند رنگ": colorMixImage,
+  "استودیو سه‌بعدی": studioImage,
+  "خلق طرح با هوش مصنوعی": designImage,
+}
 const shoePhoto =
   "https://images.unsplash.com/photo-1625860191460-10a66c7384fb?auto=format&fit=crop&w=600&q=85"
 const initialProjects = [
@@ -376,7 +386,11 @@ function ProjectArt({ kind, colors }: { kind: string; colors?: string[] }) {
       {kind === "bag" ? (
         <>
           <img src={bagPhoto} alt="کیف پارچه‌ای کتان" />
-          <Botanical className="bag-flower" colors={colors} />
+          <svg className="bag-flower" viewBox="0 0 240 280" aria-label="طرح انتزاعی رنگی">
+            <path d="M22 173 Q63 89 115 151 T220 104" fill="none" stroke={colors?.[0] || palettes[0][0]} strokeWidth="28" strokeLinecap="round" />
+            <path d="M34 207 Q85 155 129 197 T208 156" fill="none" stroke={colors?.[2] || palettes[0][2]} strokeWidth="20" strokeLinecap="round" />
+            <circle cx="137" cy="103" r="25" fill={colors?.[1] || palettes[0][1]} />
+          </svg>
         </>
       ) : kind === "shoe" ? (
         <>
@@ -432,6 +446,9 @@ export default function App() {
     "dorsaart-colors",
     palettes[0],
   )
+  const [colorNames, setColorNames] = useSavedState<string[]>("dorsaart-color-names", [])
+  const [newColorName, setNewColorName] = useState("")
+  const [newColorValue, setNewColorValue] = useState("#B9AAC9")
   const [colorMode, setColorMode] = useState("پالت پیشنهادی AI")
   const [projectName, setProjectName] = useState("")
   const [surface, setSurface] = useState("کیف پارچه‌ای")
@@ -444,7 +461,7 @@ export default function App() {
   const [before, setBefore] = useState(false)
   const [voiceText, setVoiceText] = useState("")
   const [voiceReply, setVoiceReply] = useState("")
-  const [signedIn, setSignedIn] = useState(false)
+  const [signedIn, setSignedIn] = useSavedState("dorsaart-signed-in", false)
   const [demoName, setDemoName] = useSavedState("dorsaart-demo-name", "")
   const [demoEmail, setDemoEmail] = useSavedState("dorsaart-demo-email", "")
   const [signup, setSignup] = useState(false)
@@ -640,11 +657,11 @@ export default function App() {
             </button>
             <span className="header-divider" />
             <button
-              className="avatar avatar-small"
+              className="header-account"
               onClick={() => setModal(signedIn ? "پروفایل نمایشی" : "ورود")}
               aria-label="حساب کاربری"
             >
-              ن
+              {signedIn && demoName ? demoName : "ورود"}
             </button>
           </div>
         </header>
@@ -730,8 +747,7 @@ export default function App() {
                     </div>
                   </div>
                   <div className="hero-photo">
-                    <img src={bagPhoto} alt="کیف پارچه‌ای با طرح گل‌های هنری" />
-                    <Botanical className="hero-botanical" />
+                    <img src={toteImage} alt="کیف پارچه‌ای با طرح انتزاعی رنگی" />
                   </div>
                   <div className="floating-palette">
                     <div>
@@ -778,8 +794,9 @@ export default function App() {
                       key={t.name}
                       onClick={() => openTool(t.name)}
                     >
+                      <img className="tool-photo" src={toolImages[t.name]} alt="" />
                       <div className="tool-top">
-                        <span className={`tool-icon ${t.tone}`}>
+                        <span className={`tool-icon tool-art ${t.tone}`}>
                           <Icon name={t.icon} size={25} />
                         </span>
                         {t.tag && (
@@ -1055,7 +1072,7 @@ export default function App() {
                         />
                         <b dir="ltr">{c.toUpperCase()}</b>
                         <span>
-                          {[
+                          {colorNames[i] || [
                             "رز خاکی",
                             "زرد کره‌ای",
                             "سبز زیتونی",
@@ -1069,7 +1086,7 @@ export default function App() {
                   </div>
                   <button
                     className="button secondary"
-                    onClick={() => openTool("آزمایشگاه رنگ")}
+                    onClick={() => { setColorMode("با رنگ‌های موجود من"); openTool("آزمایشگاه رنگ") }}
                   >
                     ساخت پالت با رنگ‌های من
                     <Icon name="palette" size={18} />
@@ -1107,6 +1124,7 @@ export default function App() {
                       key={t.name}
                       onClick={() => openTool(t.name)}
                     >
+                      {toolImages[t.name] && <img className="tool-photo" src={toolImages[t.name]} alt="" />}
                       <span className={`tool-icon ${t.tone}`}>
                         <Icon name={t.icon} size={28} />
                       </span>
@@ -1864,12 +1882,10 @@ export default function App() {
                 }}
               >
                 <p className="muted">یک فضای آرام برای تمام ایده‌های شما.</p>
-                {signup && (
-                  <label className="field-label">
-                    نام و نام خانوادگی
-                    <input name="name" required placeholder="نام شما" />
-                  </label>
-                )}
+                <label className="field-label">
+                  نام و نام خانوادگی
+                  <input name="name" required placeholder="نام شما" defaultValue={demoName} />
+                </label>
                 <label className="field-label">
                   ایمیل
                   <input
@@ -1911,18 +1927,22 @@ export default function App() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault()
-                  setCustomColors([...customColors, "#B9AAC9"])
+                  setCustomColors([...customColors, newColorValue])
+                  setColorNames([...Array.from({ length: customColors.length }, (_, index) => colorNames[index] || ""), newColorName.trim()])
+                  setNewColorName("")
+                  setNewColorValue("#B9AAC9")
                   setModal(null)
-                  notify("رنگ جدید اضافه شد؛ برای تغییر روی آن کلیک کنید")
+                  notify("رنگ جدید به جعبه رنگ شما اضافه شد")
                 }}
               >
                 <label className="field-label">
                   نام رنگ
-                  <input required placeholder="نام رنگ یا برند" />
+                  <input required placeholder="نام رنگ یا برند" value={newColorName} onChange={(event) => setNewColorName(event.target.value)} />
                 </label>
-                <p className="muted">
-                  پس از افزودن می‌توانید رنگ را از جعبه رنگ انتخاب و ویرایش کنید.
-                </p>
+                <label className="field-label">
+                  انتخاب رنگ
+                  <input type="color" value={newColorValue} onChange={(event) => setNewColorValue(event.target.value)} />
+                </label>
                 <button className="button primary full-width">
                   افزودن به جعبه رنگ
                 </button>
