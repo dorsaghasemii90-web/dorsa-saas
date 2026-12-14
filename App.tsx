@@ -1521,8 +1521,10 @@ export default function App() {
                     <span>پیش‌نمایش قرارگیری طرح · رنگ‌آمیزی خودکار هنوز فعال نیست</span>
                   </div>
                   <div className="studio-controls">
-                    <label className="field-label">عکس ساک یا سطح موردنظر<input type="file" accept="image/*" onChange={(event) => readImage(event.target.files?.[0], setBagImage)} /></label>
-                    <label className="field-label">تصویر طرح شما<input type="file" accept="image/*" onChange={(event) => readImage(event.target.files?.[0], setDesignUpload)} /></label>
+                    <label className="field-label">عکس ساک یا سطح موردنظر<input type="file" accept="image/*" onChange={(event) => { readImage(event.target.files?.[0], setBagImage); event.target.value = "" }} /></label>
+                    {bagImage && <button type="button" className="text-button" onClick={() => setBagImage("")}>حذف عکس ساک</button>}
+                    <label className="field-label">تصویر طرح شما<input type="file" accept="image/*" onChange={(event) => { readImage(event.target.files?.[0], setDesignUpload); event.target.value = "" }} /></label>
+                    {designUpload && <button type="button" className="text-button" onClick={() => setDesignUpload("")}>حذف تصویر طرح</button>}
                     <div className="segmented">
                       {["پالت پیشنهادی", "با رنگ‌های موجود من"].map((m) => (
                         <button
@@ -1694,8 +1696,10 @@ export default function App() {
                   </div>
                   <span className="preview-badge">پیش‌نمایش دوبعدی محصول</span>
                 </div>
-                <label className="field-label">عکس محصول<input type="file" accept="image/*" onChange={(event) => readImage(event.target.files?.[0], setBagImage)} /></label>
-                <label className="field-label">تصویر طرح<input type="file" accept="image/*" onChange={(event) => readImage(event.target.files?.[0], setDesignUpload)} /></label>
+                <label className="field-label">عکس محصول<input type="file" accept="image/*" onChange={(event) => { readImage(event.target.files?.[0], setBagImage); event.target.value = "" }} /></label>
+                {bagImage && <button type="button" className="text-button" onClick={() => setBagImage("")}>حذف عکس محصول</button>}
+                <label className="field-label">تصویر طرح<input type="file" accept="image/*" onChange={(event) => { readImage(event.target.files?.[0], setDesignUpload); event.target.value = "" }} /></label>
+                {designUpload && <button type="button" className="text-button" onClick={() => setDesignUpload("")}>حذف تصویر طرح</button>}
                 <div className="mockup-controls">
                   <label>
                     بزرگ‌نمایی {zoom}٪
