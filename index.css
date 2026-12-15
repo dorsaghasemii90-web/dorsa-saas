@@ -35,3 +35,70 @@
 .search-results { position: absolute; top: calc(100% + 6px); right: 0; left: 0; z-index: 50; display: grid; padding: 6px; border: 1px solid #ddd5e3; border-radius: 12px; background: #fff; color: #30263a; box-shadow: 0 8px 24px #0002; }
 .search-results button, .search-results span { padding: 10px; text-align: right; color: inherit; }
 .search-results button:hover, .search-results button:focus-visible { background: #f3edf7; border-radius: 8px; }
+
+:root { --background:#f6f3ed; --panel:#fffefa; --text:#29352f; --muted:#766f66; --line:#e8e0d4; --soft-pink:#f5e7df; --shadow:0 12px 34px #493a2510; }
+.dark { --background:#202923; --panel:#29342d; --text:#f2eee4; --muted:#c1b9aa; --line:#445147; --soft-pink:#433830; }
+.sidebar { border-left:1px solid #e9e0d4; box-shadow:-8px 0 32px #57432b08; }
+.brand strong span { color:#b86650; }
+.workspace { background:var(--background); border-radius:14px; }
+.nav-caption { color:var(--muted); font-size:11px; }
+.nav-item { font-size:12px; color:var(--muted); border-radius:11px; }
+.nav-item.active { background:#f3e3d9; color:#984e3d; }
+.nav-item.active:before { background:#bd6e53; }
+.topbar { background:var(--panel); }
+.breadcrumb { font-size:12px; }
+.top-search { border-radius:12px; }
+.top-search input { font-size:12px; }
+.welcome h1 { font-size:26px; }
+.welcome p, .hero p { font-size:13px; line-height:2; }
+.eyebrow { font-size:11px; color:#a76850; }
+.button { border-radius:11px; min-height:45px; font-size:12px; font-weight:650; }
+.primary { background:#ae624b; border-color:#ae624b; }
+.primary:hover { background:#934c38; }
+.ink { background:#304d3e; border-color:#304d3e; }
+.hero { min-height:365px; border:1px solid #e7dacb; border-radius:24px; background:radial-gradient(circle at 20% 18%,#e8d4b9 0,transparent 32%),linear-gradient(115deg,#f4e9d8,#f8eee6 55%,#f1e3d7); box-shadow:var(--shadow); }
+.hero:before { content:'✳'; position:absolute; left:45%; top:14px; color:#c88365; font-size:42px; opacity:.55; }
+.hero-copy { padding:42px; }
+.hero-label { color:#985541; background:#fffaf2; border-color:#e9d8c5; font-size:11px; padding:7px 13px; }
+.hero h2 { color:#314439; font-size:35px; line-height:1.65; }
+.hero h2 span { color:#b6654b; }
+.hero p { color:#756b5e; }
+.hero-link { color:#5e665b; font-size:11px; }
+.hero-proof { color:#6d766a; font-size:10px; }
+.hero-art { min-height:365px; }
+.hero-photo { border:8px solid #fffcf6; border-radius:4px; box-shadow:0 15px 36px #70574135; }
+.floating-chip, .floating-palette { box-shadow:0 10px 25px #715a3e1a; }
+.section-heading h2 { font-size:17px; }
+.tools-section { margin-top:36px; }
+.tool-card, .project-card, .tutorial-card, .content-panel, .plan-card { border-radius:18px; box-shadow:var(--shadow); }
+.tool-card { border:1px solid var(--line); padding:20px; }
+.tool-card:hover { transform:translateY(-5px); box-shadow:0 15px 30px #5648311c; }
+.tool-card h3 { font-size:14px; }
+.tool-card p { font-size:11px; line-height:1.9; }
+.tool-english { font-size:10px; }
+.tool-photo { height:135px; border-radius:12px; }
+.project-info h3, .lesson-content h3 { font-size:12px; }
+.project-info span, .lesson-content p, .text-button { font-size:10px; }
+.modal { border-radius:22px; box-shadow:0 25px 80px #171e1960; }
+.modal-heading h2 { color:var(--text); }
+.storage-warning { position:fixed; z-index:100; bottom:18px; right:18px; max-width:min(520px,90vw); padding:15px 20px; border:1px solid #c38857; border-radius:12px; background:#fff4dc; color:#70401f; font-size:12px; line-height:1.9; box-shadow:0 10px 30px #0002; }
+@media(max-width:820px) { .hero-copy { padding:30px; } .hero h2 { font-size:29px; } .hero-art { min-height:330px; } }
+@media(max-width:640px) {
+  .topbar { height:auto; min-height:66px; flex-wrap:wrap; padding:12px 16px; }
+  .header-actions { display:contents; }
+  .header-actions > .top-search { display:flex; order:5; width:100%; }
+  .header-actions > .top-search input { font-size:13px; }
+  .hero { min-height:0; }
+  .hero-copy { padding:28px 24px 12px; }
+  .hero h2 { font-size:27px; }
+  .hero p { font-size:12px; }
+  .hero-art { min-height:245px; }
+  .welcome h1 { font-size:20px; }
+  .welcome p { font-size:11px; }
+  .tool-card { padding:14px; }
+  .tool-photo { height:110px; }
+  .tool-card h3 { font-size:12px; }
+  .tool-card p { font-size:10px; }
+  .section-heading h2 { font-size:15px; }
+  .storage-warning { bottom:70px; right:5vw; }
+}

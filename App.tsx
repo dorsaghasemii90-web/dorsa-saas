@@ -423,6 +423,7 @@ function useSavedState<T>(key: string, initial: T) {
       const saved = localStorage.getItem(key)
       return saved ? JSON.parse(saved) as T : initial
     } catch {
+      window.setTimeout(() => window.dispatchEvent(new Event("dorsaart-storage-error")), 0)
       return initial
     }
   })
@@ -430,7 +431,7 @@ function useSavedState<T>(key: string, initial: T) {
     try {
       localStorage.setItem(key, JSON.stringify(value))
     } catch {
-      /* Storage may be unavailable in private browsing. */
+      window.setTimeout(() => window.dispatchEvent(new Event("dorsaart-storage-error")), 0)
     }
   }, [key, value])
   return [value, setValue] as const
@@ -467,6 +468,9 @@ export default function App() {
   const [globalSearch, setGlobalSearch] = useState("")
   const [editingProjectId, setEditingProjectId] = useState<number | null>(null)
   const [lessonIndex, setLessonIndex] = useState(0)
+  const [completedLessons, setCompletedLessons] = useSavedState<number[]>("dorsaart-completed-lessons", [])
+  const [storageError, setStorageError] = useState(false)
+  const [savedInspirations, setSavedInspirations] = useSavedState<number[]>("dorsaart-saved-inspirations", [])
   const [tab, setTab] = useState("همه پروژه‌ها")
   const [paletteIndex, setPaletteIndex] = useState(0)
   const [selectedColor, setSelectedColor] = useState(0)
@@ -501,6 +505,11 @@ export default function App() {
     document.documentElement.lang = "fa"
     document.documentElement.dir = "rtl"
     document.title = "DorsaArt — استودیوی هوشمند هنر و رنگ"
+  }, [])
+  useEffect(() => {
+    const handleStorageError = () => setStorageError(true)
+    window.addEventListener("dorsaart-storage-error", handleStorageError)
+    return () => window.removeEventListener("dorsaart-storage-error", handleStorageError)
   }, [])
   const notify = (text: string) => {
     setToast(text)
@@ -750,7 +759,7 @@ export default function App() {
                 <div className="hero-copy">
                   <div className="hero-label">
                     <Icon name="spark" size={15} />
-                    <span>ایده از شما، جادو از هوش مصنوعی</span>
+                    <span>از ایده تا اثر، همراه شما</span>
                   </div>
                   <h2>
                     هر سطح، یک بوم تازه.
@@ -786,7 +795,7 @@ export default function App() {
                       <span>ن</span>
                     </div>
                     <span>
-                      همراه بیش از <b>۲,۰۰۰</b> هنرمند خلاق
+                      فضایی برای ایده‌های رنگی شما
                     </span>
                     <span className="proof-stars">✦ ✦ ✦</span>
                   </div>
@@ -811,7 +820,7 @@ export default function App() {
                   <div className="floating-palette">
                     <div>
                       <Icon name="spark" size={14} />
-                      <b>پالت پیشنهادی هوش مصنوعی</b>
+                      <b>پالت الهام‌بخش</b>
                       <span className="online-dot" />
                     </div>
                     <div className="swatches">
@@ -820,7 +829,7 @@ export default function App() {
                       ))}
                     </div>
                     <small>
-                      هارمونی بهاری <span dir="ltr">98% match</span>
+                      هارمونی بهاری
                     </small>
                   </div>
                   <div className="floating-chip finished-chip">
@@ -1223,7 +1232,7 @@ export default function App() {
                           </button>
                         </div>
                         <span className="lesson-level">
-                          درس {i + 1} · رایگان
+                          درس {i + 1} · {completedLessons.includes(i) ? "تکمیل‌شده ✓" : "رایگان"}
                         </span>
                         <h3>{t}</h3>
                         <p>آموزش قدم‌به‌قدم · {12 + i * 4} دقیقه</p>
@@ -1361,9 +1370,10 @@ export default function App() {
                           </div>
                           <button
                             className={`icon-button ${
-                              p.favorite ? "is-favorite" : ""
+                              savedInspirations.includes(p.id) ? "is-favorite" : ""
                             }`}
-                            onClick={() => toggleFavorite(p.id)}
+                            onClick={() => setSavedInspirations(savedInspirations.includes(p.id) ? savedInspirations.filter((id) => id !== p.id) : [...savedInspirations, p.id])}
+                            aria-pressed={savedInspirations.includes(p.id)}
                             aria-label="پسندیدن"
                           >
                             <Icon name="heart" />
@@ -1371,22 +1381,11 @@ export default function App() {
                         </div>
                         <div className="community-actions">
                           <button
-                            onClick={() =>
-                              notify("هنرمند به دنبال‌شوندگان شما اضافه شد")
-                            }
-                          >
-                            دنبال کردن
-                          </button>
-                          <button onClick={() => setModal("دیدگاه‌ها")}>
-                            دیدگاه
-                          </button>
-                          <button
                             onClick={() => {
-                              toggleFavorite(p.id)
-                              notify("اثر در مجموعه شما ذخیره شد")
+                              setSavedInspirations(savedInspirations.includes(p.id) ? savedInspirations.filter((id) => id !== p.id) : [...savedInspirations, p.id])
                             }}
                           >
-                            ذخیره
+                            {savedInspirations.includes(p.id) ? "حذف از الهام‌ها" : "ذخیره در الهام‌ها"}
                           </button>
                         </div>
                       </article>
@@ -1400,6 +1399,7 @@ export default function App() {
           )}
         </main>
       </div>
+      {storageError && <div className="storage-warning" role="alert">ذخیره‌سازی مرورگر در دسترس نیست یا فضای کافی ندارد؛ تغییرات اخیر ممکن است پس از بستن صفحه از بین بروند.</div>}
       <button
         className="voice-fab"
         aria-label="دستیار هوشمند"
@@ -1861,7 +1861,8 @@ export default function App() {
                 <button
                   className="button primary full-width"
                   onClick={() => {
-                    notify("آموزش به عنوان تکمیل‌شده ثبت شد")
+                    if (modal === "آموزش ترکیب رنگ" && !completedLessons.includes(lessonIndex)) setCompletedLessons([...completedLessons, lessonIndex])
+                    notify(modal === "آموزش ترکیب رنگ" ? "آموزش به عنوان تکمیل‌شده ثبت شد" : "آموزش پایان یافت")
                     setModal(null)
                   }}
                 >
@@ -2115,14 +2116,14 @@ export default function App() {
   )
 }
 function BusinessPanel({ onNotify }: { onNotify: (text: string) => void }) {
-  const [bagCost, setBagCost] = useState(0)
-  const [paintPrice, setPaintPrice] = useState(0)
-  const [paintSize, setPaintSize] = useState(30)
-  const [paintUsed, setPaintUsed] = useState(0)
-  const [materials, setMaterials] = useState(0)
-  const [hours, setHours] = useState(0)
-  const [rate, setRate] = useState(0)
-  const [margin, setMargin] = useState(30)
+  const [bagCost, setBagCost] = useSavedState("dorsaart-cost-bag", 0)
+  const [paintPrice, setPaintPrice] = useSavedState("dorsaart-cost-paint", 0)
+  const [paintSize, setPaintSize] = useSavedState("dorsaart-cost-size", 30)
+  const [paintUsed, setPaintUsed] = useSavedState("dorsaart-cost-used", 0)
+  const [materials, setMaterials] = useSavedState("dorsaart-cost-materials", 0)
+  const [hours, setHours] = useSavedState("dorsaart-cost-hours", 0)
+  const [rate, setRate] = useSavedState("dorsaart-cost-rate", 0)
+  const [margin, setMargin] = useSavedState("dorsaart-cost-margin", 30)
   const paintCost = paintSize > 0 ? paintPrice * paintUsed / paintSize : 0
   const cost = bagCost + paintCost + materials + hours * rate
   const price = Math.round(cost * (1 + margin / 100))
@@ -2152,7 +2153,7 @@ function BusinessPanel({ onNotify }: { onNotify: (text: string) => void }) {
                 type="number"
                 min="0"
                 value={value}
-                onChange={(e) => setter(Number(e.target.value))}
+                onChange={(e) => setter(Math.max(0, Number(e.target.value)))}
               />
             </label>
           ))}
@@ -2175,8 +2176,10 @@ function BusinessPanel({ onNotify }: { onNotify: (text: string) => void }) {
             <span>سود شما</span>
             <b>{(price - cost).toLocaleString("fa")} تومان</b>
           </div>
+          {paintPrice > 0 && paintSize === 0 && <p role="alert">برای محاسبه هزینه رنگ، حجم ظرف را بیشتر از صفر وارد کنید.</p>}
           <button
             className="button primary full-width"
+            disabled={paintPrice > 0 && paintSize === 0}
             onClick={() => onNotify("پیشنهاد قیمت در نسخه نمایشی ذخیره شد")}
           >
             ذخیره پیشنهاد قیمت
@@ -2195,7 +2198,7 @@ function Marketplace() {
   return <section className="content-panel market-panel">
     <div className="section-heading"><h2>بازار هنرمندان</h2><Icon name="spark" /></div>
     <p className="muted">پیش‌نویس اثر خود را آماده کنید. این نسخه فقط در مرورگر شما ذخیره می‌شود؛ فروش و نمایش عمومی هنوز فعال نیست.</p>
-    <form onSubmit={(event) => { event.preventDefault(); setListings([{ id: Date.now(), title: title.trim(), price: Number(price), image }, ...listings]); setTitle(""); setPrice(""); setImage("") }}>
+    <form onSubmit={(event) => { event.preventDefault(); if (!title.trim() || Number(price) <= 0) return; setListings([{ id: Date.now(), title: title.trim(), price: Number(price), image }, ...listings]); setTitle(""); setPrice(""); setImage("") }}>
       <label className="field-label">نام اثر<input required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
       <label className="field-label">قیمت پیشنهادی (تومان)<input required type="number" min="1" value={price} onChange={(event) => setPrice(event.target.value)} /></label>
       <label className="field-label">عکس اثر (حداکثر ۲ مگابایت)<input type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0]; if (!file || file.size > 2 * 1024 * 1024) return; const reader = new FileReader(); reader.onload = () => setImage(String(reader.result)); reader.readAsDataURL(file) }} /></label>
