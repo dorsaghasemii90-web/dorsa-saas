@@ -444,7 +444,13 @@ function approximateMix(hex: string) {
   const white = Math.min(red, green, blue)
   const parts = [["فیروزه‌ای", 255 - red - black], ["سرخابی", 255 - green - black], ["زرد", 255 - blue - black], ["مشکی", black], ["سفید", white]] as const
   const total = parts.reduce((sum, [, amount]) => sum + amount, 0) || 1
-  return parts.filter(([, amount]) => amount > 0).map(([name, amount]) => ({ name, percentage: Math.round(amount / total * 100) }))
+  const shares = parts.filter(([, amount]) => amount > 0).map(([name, amount]) => {
+    const exact = amount / total * 100
+    return { name, percentage: Math.floor(exact), remainder: exact % 1 }
+  })
+  const remaining = 100 - shares.reduce((sum, part) => sum + part.percentage, 0)
+  shares.slice().sort((first, second) => second.remainder - first.remainder).slice(0, remaining).forEach((part) => part.percentage++)
+  return shares
 }
 
 export default function App() {
@@ -458,6 +464,9 @@ export default function App() {
     [],
   )
   const [search, setSearch] = useState("")
+  const [globalSearch, setGlobalSearch] = useState("")
+  const [editingProjectId, setEditingProjectId] = useState<number | null>(null)
+  const [lessonIndex, setLessonIndex] = useState(0)
   const [tab, setTab] = useState("همه پروژه‌ها")
   const [paletteIndex, setPaletteIndex] = useState(0)
   const [selectedColor, setSelectedColor] = useState(0)
@@ -509,12 +518,21 @@ export default function App() {
   }
   const openTool = (title: string) => {
     setGenerated(false)
+    setEditingProjectId(null)
     setModal(title)
+  }
+  const editProject = (project: (typeof projects)[number]) => {
+    setEditingProjectId(project.id)
+    setProjectName(project.name)
+    setCustomColors([...project.colors])
+    setSelectedColor(0)
+    setModal("ویرایش پروژه")
   }
   const navigate = (title: string) => {
     setPage(title)
     setMenu(false)
     setSearch("")
+    setGlobalSearch("")
   }
   const download = () => {
     const blob = new Blob(
@@ -666,13 +684,20 @@ export default function App() {
               <Icon name="search" size={17} />
               <input
                 placeholder="جستجو در پروژه‌ها و ابزارها..."
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value)
-                  if (e.target.value) setPage("پروژه‌های من")
-                }}
+                value={globalSearch}
+                onChange={(e) => setGlobalSearch(e.target.value)}
               />
-              <kbd>⌘ K</kbd>
+              {globalSearch.trim() && (
+                <div className="search-results">
+                  {tools.filter((tool) => `${tool.name} ${tool.en}`.toLowerCase().includes(globalSearch.trim().toLowerCase())).map((tool) => (
+                    <button key={tool.name} onClick={() => { setGlobalSearch(""); openTool(tool.name) }}>{tool.name}</button>
+                  ))}
+                  {personalProjects.filter((project) => project.name.toLowerCase().includes(globalSearch.trim().toLowerCase())).map((project) => (
+                    <button key={project.id} onClick={() => { setGlobalSearch(""); editProject(project) }}>{project.name} · پروژه</button>
+                  ))}
+                  {!tools.some((tool) => `${tool.name} ${tool.en}`.toLowerCase().includes(globalSearch.trim().toLowerCase())) && !personalProjects.some((project) => project.name.toLowerCase().includes(globalSearch.trim().toLowerCase())) && <span>نتیجه‌ای پیدا نشد.</span>}
+                </div>
+              )}
             </div>
             <button
               className="icon-button"
@@ -885,8 +910,7 @@ export default function App() {
                         <div
                           className="project-image"
                           onClick={() => {
-                            setProjectName(p.name)
-                            setModal("ویرایش پروژه")
+                            editProject(p)
                           }}
                         >
                           <ProjectArt kind={p.kind} colors={p.colors} image={p.image} />
@@ -909,8 +933,7 @@ export default function App() {
                         <div className="project-info">
                           <button
                             onClick={() => {
-                              setProjectName(p.name)
-                              setModal("ویرایش پروژه")
+                              editProject(p)
                             }}
                           >
                             <h3>{p.name}</h3>
@@ -945,7 +968,7 @@ export default function App() {
                     <div className="paint-smear smear-green" />
                     <span className="paintbrush" />
                     <button
-                      onClick={() => setModal("آموزش ترکیب رنگ")}
+                      onClick={() => { setLessonIndex(0); setModal("آموزش ترکیب رنگ") }}
                       aria-label="پخش آموزش"
                     >
                       <Icon name="play" size={18} />
@@ -965,7 +988,7 @@ export default function App() {
                     </div>
                     <button
                       className="text-button"
-                      onClick={() => setModal("آموزش ترکیب رنگ")}
+                      onClick={() => { setLessonIndex(0); setModal("آموزش ترکیب رنگ") }}
                     >
                       شروع یادگیری
                       <Icon name="arrow" size={16} />
@@ -1028,8 +1051,7 @@ export default function App() {
                         <div
                           className="project-image"
                           onClick={() => {
-                            setProjectName(p.name)
-                            setModal("ویرایش پروژه")
+                            editProject(p)
                           }}
                         >
                           <ProjectArt kind={p.kind} colors={p.colors} image={p.image} />
@@ -1057,8 +1079,7 @@ export default function App() {
                             className="icon-button"
                             aria-label="ویرایش پروژه"
                             onClick={() => {
-                              setProjectName(p.name)
-                              setModal("ویرایش پروژه")
+                              editProject(p)
                             }}
                           >
                             <Icon name="arrow" />
@@ -1195,7 +1216,7 @@ export default function App() {
                           <Botanical colors={palettes[i]} />
                           <button
                             className="play-circle"
-                            onClick={() => setModal("آموزش ترکیب رنگ")}
+                            onClick={() => { setLessonIndex(i); setModal("آموزش ترکیب رنگ") }}
                             aria-label="مشاهده آموزش"
                           >
                             <Icon name="play" />
@@ -1208,7 +1229,7 @@ export default function App() {
                         <p>آموزش قدم‌به‌قدم · {12 + i * 4} دقیقه</p>
                         <button
                           className="text-button"
-                          onClick={() => setModal("آموزش ترکیب رنگ")}
+                          onClick={() => { setLessonIndex(i); setModal("آموزش ترکیب رنگ") }}
                         >
                           شروع یادگیری
                           <Icon name="arrow" size={16} />
@@ -1416,7 +1437,9 @@ export default function App() {
                     ? signup
                       ? "ساخت حساب کاربری"
                       : "به استودیوی خود وارد شوید"
-                    : modal}
+                    : modal === "آموزش ترکیب رنگ"
+                      ? ["جادوی ترکیب رنگ‌ها روی پارچه", "آماده‌سازی پارچه و انتخاب قلم‌مو", "اجرای سایه و نور در طرح گل"][lessonIndex]
+                      : modal}
                 </h2>
               </div>
               <button
@@ -1431,6 +1454,7 @@ export default function App() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault()
+                  if (!projectName.trim()) { notify("نام پروژه را وارد کنید"); return }
                   setProjects([
                     {
                       id: Date.now(),
@@ -1544,6 +1568,7 @@ export default function App() {
                           const i = Number(e.target.value)
                           setPaletteIndex(i)
                           setCustomColors(palettes[i])
+                          setSelectedColor(0)
                         }}
                       >
                         <option value="0">بهار ملایم · پاستلی</option>
@@ -1625,12 +1650,12 @@ export default function App() {
                     onClick={() => {
                       setProjects(
                         projects.map((p) =>
-                          p.name === projectName
+                          p.id === editingProjectId
                             ? { ...p, colors: customColors }
                             : p,
                         ),
                       )
-                      notify("پالت رنگ ذخیره شد")
+                      notify(editingProjectId === null ? "پالت رنگ در جعبه رنگ ذخیره شد" : "پالت پروژه ذخیره شد")
                       setModal(null)
                     }}
                   >
@@ -1791,12 +1816,22 @@ export default function App() {
                 <div className="tutorial-intro">
                   <Icon name="learn" size={30} />
                   <div>
-                    <b>از پالت تا اولین ضربه قلم‌مو</b>
-                    <p>۱۲ دقیقه · سطح مقدماتی · رنگ اکریلیک پارچه</p>
+                    <b>{["از پالت تا اولین ضربه قلم‌مو", "آماده‌سازی سطح و ابزار", "ساخت حجم با سایه و نور"][lessonIndex]}</b>
+                    <p>{["۱۲", "۱۶", "۲۰"][lessonIndex]} دقیقه · سطح مقدماتی · رنگ اکریلیک پارچه</p>
                   </div>
                 </div>
                 <ol className="lesson-steps">
-                  {[
+                  {(lessonIndex === 1 ? [
+                    ["آماده‌سازی پارچه", "پارچه را بشویید و کاملاً خشک کنید تا سطح برای رنگ‌آمیزی آماده شود."],
+                    ["محافظت از سطح کار", "مقوایی زیر پارچه قرار دهید تا رنگ به لایه زیرین منتقل نشود."],
+                    ["انتخاب قلم‌مو", "برای سطح‌های بزرگ از قلم‌موی تخت و برای جزئیات از قلم‌موی گرد کوچک استفاده کنید."],
+                    ["آزمایش ابزار", "رنگ و قلم‌مو را ابتدا روی تکه‌ای از همان پارچه امتحان کنید."],
+                  ] : lessonIndex === 2 ? [
+                    ["تعیین جهت نور", "پیش از شروع، جهت نور را مشخص کنید تا سایه‌ها هماهنگ باشند."],
+                    ["اجرای رنگ پایه", "یک لایه نازک از رنگ میانی را روی گلبرگ‌ها بزنید و بگذارید خشک شود."],
+                    ["افزودن سایه", "رنگ تیره‌تر را با مقدار کم در بخش‌های دور از نور و محل هم‌پوشانی گلبرگ‌ها بزنید."],
+                    ["افزودن نور", "رنگ روشن‌تر را به قسمت‌های رو به نور اضافه کنید و پیش از تثبیت اجازه دهید طرح خشک شود."],
+                  ] : [
                     [
                       "آماده‌سازی سطح",
                       "پارچه را بشویید، خشک کنید و یک مقوای محافظ زیر محل طرح قرار دهید.",
@@ -1813,7 +1848,7 @@ export default function App() {
                       "سایه، جزئیات و تثبیت",
                       "با مقدار کمی رنگ تیره، سایه‌ها را بسازید. برای تثبیت، دستور سازنده رنگ را دنبال کنید.",
                     ],
-                  ].map(([t, d], i) => (
+                  ]).map(([t, d], i) => (
                     <li key={t}>
                       <span>{(i + 1).toLocaleString("fa")}</span>
                       <div>
